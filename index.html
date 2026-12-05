@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>F.W.Y. — Live</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#24211D">
@@ -77,6 +77,25 @@
   .callBtnDim{background:#333;color:#fff;}
   .callBtnDim.off{background:#eee;color:#111;}
   #closeCallBtn{background:var(--red);color:#fff;}
+
+  /* ---- Full-screen app mode on phones: no drawn phone frame, no fake clock ---- */
+  @media (max-width:520px){
+    html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;}
+    body{background:var(--cream);}
+    .page{display:block;min-height:0;height:100vh;height:100dvh;padding:0;gap:0;}
+    .page > div:first-child{display:none;}
+    .phone{width:100%;max-width:none;height:100vh;height:100dvh;border-radius:0;padding:0;box-shadow:none;background:var(--cream);}
+    .screen{border-radius:0;height:100%;}
+    .statusbar{height:calc(34px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;}
+    .statusbar span{visibility:hidden;}
+    .screen:not(:has([data-action="openHelp"])) .statusbar{height:env(safe-area-inset-top,0px);min-height:0;}
+    button[data-action="openHelp"]{top:calc(env(safe-area-inset-top,0px) + 5px) !important;}
+    .bottomtabs{padding-bottom:env(safe-area-inset-bottom,0px);}
+    /* While typing, hide the bottom tabs so the message box sits right above the keyboard */
+    .screen:has(input:not([type=checkbox]):not([type=file]):focus, textarea:focus) .bottomtabs{display:none;}
+  }
+  button,input,select,textarea{touch-action:manipulation;}
+  *{-webkit-tap-highlight-color:transparent;}
 </style>
 </head>
 <body>
@@ -743,7 +762,6 @@ function renderHelpPanel() {
     </div>
     <div style="padding:12px 16px;border-top:1px solid var(--stoneDark);">
       <button data-action="openEido" class="btn" style="width:100%;background:${accent};color:#fff;">💬 Ask Eido — FWY's help assistant</button>
-      <div style="text-align:center;font-size:10px;color:var(--inkSoft);margin-top:6px;">Speaks Shona, Ndebele, Swahili, and other African languages</div>
     </div>
   </div>`;
 }
@@ -793,7 +811,6 @@ function renderEidoChat() {
   return `
     <div class="statusbar"><span>9:41</span><span>FWY</span></div>
     <div class="header"><button class="back" data-action="closeEido">‹</button><span class="title">Eido</span></div>
-    <div style="padding:6px 18px 0;font-size:10.5px;color:var(--inkSoft);">Ask in any language — Shona, Ndebele, Swahili, English, or whatever you're comfortable with.</div>
     ${renderEidoBody(accent, false)}`;
 }
 async function openEido() { state.eidoOpen = true; state.helpOpen = false; render(); await loadEidoThread(eidoContext()); render(); }
@@ -1549,7 +1566,7 @@ function renderEmployer() {
             ${p.status !== "open" ? `<button class="btn-outline" style="color:var(--moss);" data-action="setPostingStatus" data-id="${p.id}" data-status="open">Reopen</button>` : ""}
             ${p.status !== "closed" ? `<button class="btn-outline" style="color:var(--red);" data-action="setPostingStatus" data-id="${p.id}" data-status="closed">Close</button>` : ""}
             <button class="btn-outline" style="color:var(--red);" data-action="withdrawPosting" data-id="${p.id}">Withdraw</button>
-            <button data-action="shareJobToWhatsApp" data-title="${esc(p.title)}" data-employer="${esc(mine?.name||"")}" data-location="${esc(p.location||"")}" data-pay="${esc(p.pay||"")}" style="border:1px solid var(--stoneDark);background:none;border-radius:8px;padding:4px 10px;font-size:11px;color:var(--inkSoft);cursor:pointer;">📤 Share</button>
+            <button data-action="shareJobToWhatsApp" data-title="${esc(p.title)}" data-employer="${esc(state.myProfile?.name||"")}" data-location="${esc(p.location||"")}" data-pay="${esc(p.pay||"")}" style="border:1px solid var(--stoneDark);background:none;border-radius:8px;padding:4px 10px;font-size:11px;color:var(--inkSoft);cursor:pointer;">📤 Share</button>
           </div>
         </div>`).join("")}
     </div>`;
@@ -4818,6 +4835,15 @@ function booksSummary() {
   return `Range: ${rangeLabel}. Total revenue: $${totalIn.toFixed(2)}. Total payroll/expenses: $${totalOut.toFixed(2)}. Net: $${(totalIn - totalOut).toFixed(2)}. Breakdown — ${lines || "no transactions yet"}.`;
 }
 
+// Keep the newest chat message visible when the keyboard opens (like WhatsApp).
+if (window.visualViewport) {
+  let lastVvh = window.visualViewport.height;
+  window.visualViewport.addEventListener("resize", () => {
+    const h = window.visualViewport.height;
+    if (h < lastVvh) { const w = document.querySelector(".chatwrap"); if (w) w.scrollTop = w.scrollHeight; }
+    lastVvh = h;
+  });
+}
 init();
 </script>
 <script>
