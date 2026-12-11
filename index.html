@@ -324,6 +324,13 @@ const state = {
 };
 
 function esc(s) { return (s || "").toString().replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function mdLite(s) {
+  let t = esc(s || "");
+  t = t.replace(/\*\*([^*\n]+?)\*\*/g, "<b>$1</b>");
+  t = t.replace(/^[ \t]*[*-][ \t]+/gm, "• ");
+  t = t.replace(/^#{1,6}[ \t]+/gm, "");
+  return t.trim();
+}
 function liteImg(url, style, icon) {
   if (state.liteMode) return `<div style="${style};display:flex;align-items:center;justify-content:center;background:var(--stoneDark);color:var(--inkSoft);font-size:15px;flex-shrink:0;">${icon || "🖼"}</div>`;
   return `<img src="${url}" style="${style}">`;
@@ -762,6 +769,7 @@ function renderHelpPanel() {
     </div>
     <div style="padding:12px 16px;border-top:1px solid var(--stoneDark);">
       <button data-action="openEido" class="btn" style="width:100%;background:${accent};color:#fff;">💬 Ask Eido — FWY's help assistant</button>
+      <div style="text-align:center;font-size:10px;color:var(--inkSoft);margin-top:8px;">App version: 24 Nov · full-screen</div>
     </div>
   </div>`;
 }
@@ -773,11 +781,7 @@ function renderEidoBody(accent, isAdmin) {
       ${msgs.length === 0 ? `<div style="font-size:12px;color:var(--inkSoft);text-align:center;margin-top:20px;">${isAdmin ? "Ask Eido anything about running FWY, or describe a problem you need help sorting out." : "Hi, I'm Eido. Ask me anything about how FWY works, send me a photo or file, or tell me if something's gone wrong and I'll pass it to the team."}</div>` : ""}
       ${msgs.map(m => `
         <div style="align-self:${m.role==='user'?'flex-end':'flex-start'};max-width:82%;">
-          <div style="background:${m.role==='user'?accent:'#fff'};color:${m.role==='user'?'#fff':'var(--ink)'};border:${m.role==='user'?'none':'1px solid var(--stoneDark)'};border-radius:12px;padding:8px 12px;font-size:12.5px;white-space:pre-wrap;">
-            ${m.imageData ? `<img src="${m.imageData}" style="max-width:100%;border-radius:8px;margin-bottom:${m.text ? '6px' : '0'};display:block;">` : ""}
-            ${m.fileName ? `<div style="font-size:11px;opacity:.85;margin-bottom:${m.text ? '6px' : '0'};">📎 ${esc(m.fileName)}</div>` : ""}
-            ${esc(m.text || "")}
-          </div>
+          <div style="background:${m.role==='user'?accent:'#fff'};color:${m.role==='user'?'#fff':'var(--ink)'};border:${m.role==='user'?'none':'1px solid var(--stoneDark)'};border-radius:12px;padding:8px 12px;font-size:12.5px;white-space:pre-wrap;">${m.imageData ? `<img src="${m.imageData}" style="max-width:100%;border-radius:8px;margin-bottom:${m.text ? '6px' : '0'};display:block;">` : ""}${m.fileName ? `<div style="font-size:11px;opacity:.85;margin-bottom:${m.text ? '6px' : '0'};">📎 ${esc(m.fileName)}</div>` : ""}${m.role === 'assistant' ? mdLite(m.text) : esc(m.text || "")}</div>
           <div style="display:flex;gap:10px;margin-top:3px;${m.role==='user'?'justify-content:flex-end;':''}">
             ${m.role==='assistant' && m.text ? `<button data-action="speakEidoMsg" data-id="${m.id}" style="border:none;background:none;color:var(--inkSoft);font-size:10.5px;cursor:pointer;padding:0;">${state.eidoSpeakingId===m.id ? '⏸ Pause' : '🔊 Play'}</button>` : ""}
             <button data-action="deleteEidoMsg" data-id="${m.id}" style="border:none;background:none;color:var(--inkSoft);font-size:10.5px;cursor:pointer;padding:0;">🗑 Delete</button>
